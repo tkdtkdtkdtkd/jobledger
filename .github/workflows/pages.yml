@@ -1,0 +1,41 @@
+name: Deploy Execution Visualizer to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble static visualizer + Python sources
+        run: |
+          mkdir -p _site/py/jobledger _site/py/visualizer
+          cp visualizer/static/* _site/
+          cp jobledger/*.py _site/py/jobledger/
+          cp visualizer/__init__.py visualizer/scenarios.py _site/py/visualizer/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

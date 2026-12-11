@@ -4,6 +4,20 @@ JobLedger is a resilient, durable distributed job execution platform. It coordin
 
 ---
 
+## Interactive Execution Visualizer
+
+> GitHub strips `<script>` and `<iframe>` tags from rendered `README.md` files, so an interactive web app cannot execute inline on the `github.com` repository page itself. Instead, you can run the real Python visualizer directly from GitHub or locally with zero external dependencies:
+
+- **1-Click In-Browser on GitHub Pages (Pyodide + SQLite WASM):** [Open Live Visualizer](https://tkdtkdtkdtkd.github.io/jobledger/) *(enable **Settings -> Pages -> Source: GitHub Actions** once on the repository; runs the actual `jobledger/` Python files inside your browser).*
+- **1-Click in GitHub Codespaces:** [Open in GitHub Codespaces](https://codespaces.new/tkdtkdtkdtkd/jobledger) *(auto-starts the Python server and opens port `8765` in the Codespaces preview pane).*
+- **Local Machine (Python stdlib only, zero `pip install`):**
+  ```bash
+  python3 -m visualizer
+  ```
+  Opens `http://127.0.0.1:8765` with the full chronological execution waterfall, step-by-step scrubber, variable type/size inspector, live time-travel SQLite tables (`jobs`, `job_dependencies`, `workers`, `job_events`), DAG topology view, 12 guided edge-case presets, and a custom sandbox.
+
+---
+
 ## 1. System Architecture
 
 ```

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobLedger // Execution Visualizer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-dot"></span>
+        <span class="brand-title">JobLedger</span>
+        <span class="brand-sub">Execution Flight Recorder</span>
+        <span id="runtime-badge" class="pill pill-muted">Detecting runtime...</span>
+      </div>
+
+      <div class="scrubber-controls">
+        <div class="btn-group">
+          <button id="btn-first" class="icon-btn" title="First step (Home)">|&lt;</button>
+          <button id="btn-prev" class="icon-btn" title="Previous step (Left arrow)">&lt;</button>
+          <button id="btn-play" class="btn-primary-sm" title="Play / Pause (Space)">Play</button>
+          <button id="btn-next" class="icon-btn" title="Next step (Right arrow)">&gt;</button>
+          <button id="btn-last" class="icon-btn" title="Last step (End)">&gt;|</button>
+        </div>
+        <select id="play-speed" class="select-sm" title="Playback speed">
+          <option value="500">0.5x</option>
+          <option value="220" selected>1x</option>
+          <option value="90">2.5x</option>
+          <option value="30">6x</option>
+        </select>
+
+        <div class="slider-wrap">
+          <input id="step-slider" type="range" min="0" max="0" value="0" />
+          <div id="tick-strip" class="tick-strip"></div>
+        </div>
+
+        <div class="step-readout">
+          <span id="step-counter" class="mono">Step 0 / 0</span>
+          <span id="step-time" class="mono muted">T+0.00 ms</span>
+          <span id="step-duration" class="mono accent">0.0 µs</span>
+        </div>
+      </div>
+
+      <div id="summary-pills" class="summary-pills"></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-side-tab="presets">Try This Presets</button>
+          <button class="tab-btn" data-side-tab="sandbox">Custom Sandbox</button>
+        </div>
+
+        <section id="panel-presets" class="side-panel active">
+          <div id="preset-list" class="preset-list"></div>
+        </section>
+
+        <section id="panel-sandbox" class="side-panel">
+          <div class="sandbox-toolbar">
+            <div class="btn-group">
+              <button id="mode-jobs-btn" class="mode-btn active" data-mode="jobs">Jobs &amp; Worker</button>
+              <button id="mode-dag-btn" class="mode-btn" data-mode="dag">DAG Workflow</button>
+            </div>
+            <label class="toggle-raw">
+              <input type="checkbox" id="raw-json-toggle" />
+              <span>Raw JSON</span>
+            </label>
+          </div>
+
+          <div id="sandbox-form-container" class="sandbox-scroll">
+            <div class="form-section">
+              <div class="section-title">Worker &amp; Coordinator</div>
+              <div class="grid-2">
+                <label>Worker ID
+                  <input id="cfg-worker-id" type="text" value="custom-worker" />
+                </label>
+                <label>Capabilities (csv)
+                  <input id="cfg-worker-caps" type="text" value="default" />
+                </label>
+                <label>Max Concurrency
+                  <input id="cfg-max-conc" type="number" min="1" max="16" value="2" />
+                </label>
+                <label>Lease Sec
+                  <input id="cfg-lease-sec" type="number" step="0.05" min="0.05" value="15" />
+                </label>
+                <label>Heartbeat Sec
+                  <input id="cfg-hb-sec" type="number" step="0.05" min="0.05" value="4" />
+                </label>
+                <label>Sweep Sec
+                  <input id="cfg-sweep-sec" type="number" step="0.01" min="0.01" value="0.05" />
+                </label>
+              </div>
+            </div>
+
+            <div id="sandbox-jobs-section" class="form-section">
+              <div class="section-header-row">
+                <span class="section-title">Jobs Queue</span>
+                <button id="btn-add-job" class="btn-ghost-sm">+ Add Job</button>
+              </div>
+              <div id="sandbox-jobs-list" class="item-cards"></div>
+            </div>
+
+            <div id="sandbox-dag-section" class="form-section hidden">
+              <label>Workflow ID
+                <input id="cfg-wf-id" type="text" placeholder="auto-generated" />
+              </label>
+              <div class="section-header-row" style="margin-top: 8px;">
+                <span class="section-title">DAG Tasks</span>
+                <button id="btn-add-task" class="btn-ghost-sm">+ Add Task</button>
+              </div>
+              <div id="sandbox-tasks-list" class="item-cards"></div>
+
+              <div class="section-header-row" style="margin-top: 10px;">
+                <span class="section-title">Edges (Parent -&gt; Child)</span>
+                <button id="btn-add-edge" class="btn-ghost-sm">+ Add Edge</button>
+              </div>
+              <div id="sandbox-edges-list" class="item-cards"></div>
+            </div>
+          </div>
+
+          <div id="sandbox-raw-container" class="sandbox-scroll hidden">
+            <textarea id="raw-json-editor" class="raw-json-editor" spellcheck="false"></textarea>
+          </div>
+
+          <div class="sandbox-footer">
+            <button id="btn-run-custom" class="btn-primary">Run Real Code</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="center-stack">
+        <div id="scenario-brief" class="scenario-brief hidden">
+          <div class="brief-head">
+            <div>
+              <span id="brief-title" class="brief-title"></span>
+              <span id="brief-tags" class="brief-tags"></span>
+            </div>
+            <button id="btn-toggle-brief" class="btn-ghost-sm">Hide</button>
+          </div>
+          <p id="brief-why" class="brief-why"></p>
+          <div id="brief-paths" class="brief-paths"></div>
+        </div>
+
+        <div class="split-top">
+          <div class="panel waterfall-panel">
+            <div class="panel-header">
+              <span class="panel-title">Execution Timeline &amp; Waterfall</span>
+              <div class="filter-controls">
+                <input id="filter-search" type="search" placeholder="Filter step, SQL, job..." />
+                <select id="filter-kind" class="select-sm">
+                  <option value="all">All kinds</option>
+                  <option value="call">call</option>
+                  <option value="loop">loop</option>
+                  <option value="branch">branch</option>
+                  <option value="sql">sql</option>
+                  <option value="thread">thread</option>
+                </select>
+                <select id="filter-thread" class="select-sm">
+                  <option value="all">All threads</option>
+                </select>
+              </div>
+            </div>
+            <div id="waterfall-list" class="waterfall-list"></div>
+          </div>
+
+          <div class="panel inspector-panel">
+            <div class="panel-header">
+              <span class="panel-title">Step State, Variables &amp; Diffs</span>
+              <span id="inspector-badge" class="pill pill-muted">No step</span>
+            </div>
+            <div id="step-inspector" class="step-inspector"></div>
+          </div>
+        </div>
+
+        <div class="panel db-panel">
+          <div class="panel-header">
+            <div class="db-tabs">
+              <button class="db-tab-btn active" data-db-tab="jobs">jobs <span class="cnt" id="cnt-jobs">0</span></button>
+              <button class="db-tab-btn" data-db-tab="job_dependencies">job_dependencies <span class="cnt" id="cnt-job_dependencies">0</span></button>
+              <button class="db-tab-btn" data-db-tab="workers">workers <span class="cnt" id="cnt-workers">0</span></button>
+              <button class="db-tab-btn" data-db-tab="job_events">job_events <span class="cnt" id="cnt-job_events">0</span></button>
+              <button class="db-tab-btn" data-db-tab="topology">Live DAG &amp; States</button>
+            </div>
+            <span id="db-state-label" class="mono muted">DB Snapshot #0</span>
+          </div>
+          <div id="db-content" class="db-content"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div id="loading-text">Running execution trace...</div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

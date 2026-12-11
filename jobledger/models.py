@@ -38,8 +38,33 @@ VALID_TRANSITIONS: Dict[JobState, Set[JobState]] = {
 }
 
 
-def is_valid_transition(current: JobState, target: JobState) -> bool:
-    return target in VALID_TRANSITIONS.get(current, set())
+def is_valid_transition(
+    current: JobState,
+    target: JobState,
+    tracer: Optional[Any] = None,
+) -> bool:
+    allowed = VALID_TRANSITIONS.get(current, set())
+    valid = target in allowed
+    if tracer is not None:
+        with tracer.span(
+            "call",
+            "models",
+            "is_valid_transition",
+            f"is_valid_transition({current.value} -> {target.value})",
+            variables={"current": current, "target": target, "allowed": allowed},
+        ) as sp:
+            tracer.record_point(
+                "branch",
+                "models",
+                "is_valid_transition",
+                f"target in VALID_TRANSITIONS[{current.value}] -> {valid}",
+                branch_info={
+                    "condition": f"{target.value!r} in VALID_TRANSITIONS[{current.value!r}]",
+                    "taken": valid,
+                },
+            )
+            tracer.set_return(sp, valid)
+    return valid
 
 
 @dataclass

@@ -1,0 +1,12 @@
+{
+  "name": "JobLedger Execution Visualizer",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "JobLedger Visualizer",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postAttachCommand": "python3 -m visualizer --host 0.0.0.0 --port 8765 --no-open"
+}
